@@ -415,9 +415,13 @@ Value Worker::search(
         }
     }
 
-    // Internal Iterative Reductions
-    if ((PV_NODE || cutnode) && depth >= 8 && (!tt_data || tt_data->move == Move::none())) {
-        depth--;
+    // Razoring
+    if (!PV_NODE && !excluded && !is_in_check && depth <= 7
+        && ss->static_eval + 707 * depth < alpha) {
+        const Value razor_score = quiesce<IS_MAIN>(pos, ss, alpha, beta, ply);
+        if (razor_score <= alpha) {
+            return razor_score;
+        }
     }
 
     // Reuse TT score as a better positional evaluation
@@ -450,13 +454,9 @@ Value Worker::search(
         }
     }
 
-    // Razoring
-    if (!PV_NODE && !excluded && !is_in_check && depth <= 7
-        && ss->static_eval + 707 * depth < alpha) {
-        const Value razor_score = quiesce<IS_MAIN>(pos, ss, alpha, beta, ply);
-        if (razor_score <= alpha) {
-            return razor_score;
-        }
+    // Internal Iterative Reductions
+    if ((PV_NODE || cutnode) && depth >= 8 && (!tt_data || tt_data->move == Move::none())) {
+        depth--;
     }
 
     MovePicker moves{pos, m_td.history, tt_data ? tt_data->move : Move::none(), ply, ss};
